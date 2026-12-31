@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jogo da Senha</title>
+<meta name="claude:search" content="Jogo de palavras em português para duas duplas no mesmo aparelho, no estilo dos programas de senha da TV. Um jogador vê a senha e dá dicas de uma palavra, o parceiro adivinha contra o relógio. Tem rodadas entre duplas e uma final valendo prêmio de brincadeira.">
+<style>
+:root{--bg:#1a0b3d;--card:#2a1660;--tx:#fff;--mu:#c3b5ee;--gold:#ffc93c;--ok:#22a35a;--no:#d6455d}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#4a2a9c,var(--bg) 65%) fixed;color:var(--tx);font:17px/1.45 system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:20px 16px;text-align:center}
+h1{color:var(--gold);font-size:2.2rem;margin:8px 0;letter-spacing:1px}
+.card{background:var(--card);border-radius:18px;padding:18px;margin:14px 0}
+.mu{color:var(--mu)}
+input,select{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:0;font:inherit;background:#fff;color:#1a0b3d}
+button{font:700 1.1rem system-ui;padding:16px;border:0;border-radius:14px;width:100%;margin:6px 0;background:var(--gold);color:#241050;cursor:pointer}
+button.ok{background:var(--ok);color:#fff}button.no{background:var(--no);color:#fff}button.sec{background:#48348a;color:#fff}
+button:disabled{opacity:.4}
+.row{display:flex;gap:8px}
+.word{font-size:2.4rem;font-weight:800;min-height:120px;display:flex;align-items:center;justify-content:center;background:#fff;color:#241050;border-radius:16px;margin:12px 0;word-break:break-word;user-select:none;cursor:pointer}
+.time{font-size:3.4rem;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-between;padding:4px 0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const BANCO=`abacaxi,abelha,abraço,academia,açúcar,advogado,aeroporto,agulha,alface,algodão,aliança,almofada,amizade,âncora,anel,aniversário,apito,aquário,aranha,areia,armário,arroz,árvore,astronauta,avião,baleia,balão,banana,bandeira,banheiro,barba,barco,batata,bateria,beijo,biblioteca,bicicleta,bigode,boca,bola,bolo,bolsa,bombeiro,boneca,borboleta,botão,brinquedo,bruxa,buzina,cabelo,cachoeira,cachorro,cadeado,cadeira,café,caminhão,camisa,campainha,caneta,canguru,carnaval,carteira,casamento,castelo,cavalo,caverna,cebola,celular,cemitério,cenoura,chapéu,chave,chiclete,chocolate,chuva,chuveiro,cidade,cinema,circo,cobra,coelho,cofre,colher,colchão,computador,coração,coroa,coruja,cozinha,crocodilo,dado,delegado,dente,dentista,deserto,diamante,dinheiro,dinossauro,diploma,doce,dragão,elefante,elevador,escada,escola,escova,espada,espelho,esponja,estádio,estrada,estrela,faca,fantasma,farmácia,farol,fazenda,feijão,feira,férias,ferradura,festa,figurinha,fogão,fogueira,foguete,folha,formiga,fósforo,fotografia,futebol,galinha,garfo,garrafa,gasolina,gato,geladeira,gelo,girafa,goleiro,gravata,guarda-chuva,guitarra,helicóptero,hospital,hotel,igreja,ilha,injeção,inverno,jacaré,janela,jardim,joelho,jornal,juiz,lâmpada,lápis,laranja,leão,leite,lenço,limão,língua,livro,lobo,loja,lua,luva,maçã,macaco,madrugada,mágico,mala,mamadeira,manteiga,mapa,máquina,martelo,máscara,médico,melancia,mel,mendigo,mercado,mesa,metrô,microfone,milho,mochila,moeda,montanha,morango,morcego,moto,museu,música,nariz,natal,navio,neve,ninho,noiva,nuvem,óculos,ônibus,orelha,ouro,ovo,padaria,padre,palhaço,panela,papagaio,paraquedas,parque,passaporte,pássaro,pastel,pato,pedra,peixe,pente,perfume,pescador,piano,picolé,pijama,piloto,pimenta,pinguim,pipa,pipoca,pirata,piscina,pizza,planeta,polícia,ponte,porco,porta,praça,praia,prédio,prefeito,presente,professor,queijo,quadro,quintal,rádio,rainha,raio,raposa,rato,rede,rei,relógio,remédio,restaurante,revista,rio,robô,roda,rosa,sabão,saia,salada,sandália,sanfona,sapato,sapo,saudade,semáforo,sereia,sino,sofá,sol,soldado,sombra,sorvete,sonho,submarino,tambor,tapete,tartaruga,teatro,teclado,telefone,telhado,televisão,tesoura,tesouro,tigre,tijolo,toalha,tomada,tomate,torneira,travesseiro,trem,tubarão,túmulo,vaca,vampiro,vassoura,vela,veneno,vento,verão,viagem,vidro,violão,vizinho,vulcão,xadrez,xícara,zebra,zoológico`.split(',');
+const ESCADA=['1 mil','2 mil','5 mil','10 mil','20 mil','50 mil','100 mil','200 mil','500 mil','1 MILHÃO'];
+let S={tela:'inicio',nomes:['Dupla 1','Dupla 2'],rodadas:2,tempo:60,pts:[0,0],turno:0,usadas:[]};
+let tick,ac;
+const app=document.getElementById('app');
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function som(f,d=.15){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function sortear(){let l=BANCO.filter(p=>!S.usadas.includes(p));if(!l.length){S.usadas=[];l=BANCO}const p=l[Math.random()*l.length|0];S.usadas.push(p);return p}
+const placar=()=>`<div class="card"><ul>${S.nomes.map((n,i)=>`<li><b>${esc(n)}</b><b>${S.pts[i]} pts</b></li>`).join('')}</ul></div>`;
+function ir(t){S.tela=t;desenha()}
+function desenha(){
+ clearInterval(tick);let h='';
+ if(S.tela==='inicio')h=`<h1>JOGO DA SENHA</h1><p class="mu">Duas duplas, um aparelho</p>
+ <div class="card"><input id="n0" maxlength="30" aria-label="Nome da dupla 1" value="${esc(S.nomes[0])}"><input id="n1" maxlength="30" aria-label="Nome da dupla 2" value="${esc(S.nomes[1])}">
+ <select id="rod" aria-label="Rodadas">${[1,2,3,4].map(n=>`<option value="${n}" ${n==S.rodadas?'selected':''}>${n} rodada(s) por dupla</option>`).join('')}</select>
+ <select id="tmp" aria-label="Tempo">${[30,45,60,90].map(n=>`<option value="${n}" ${n==S.tempo?'selected':''}>${n} segundos por vez</option>`).join('')}</select>
+ <button onclick="comecar()">COMEÇAR</button></div>
+ <div class="card" style="text-align:left"><b>Como jogar</b><p>Quem dá a dica segura o aparelho, sem o parceiro ver a tela. Vale <b>uma palavra só</b> por dica, sem gestos e sem usar parte da senha.</p><p>Acertou: <b>+10 pontos</b>. Dica inválida: <b>−5</b> e troca a senha. Na próxima vez da dupla, troquem os papéis.</p><p>Quem vencer joga a <b>Final</b>: 10 senhas em 2 minutos, com 3 pulos.</p></div>`;
+ if(S.tela==='vez'){const d=S.turno%2;h=`<h1>Vez de ${esc(S.nomes[d])}</h1><p>Rodada ${(S.turno/2|0)+1} de ${S.rodadas}</p>${placar()}<div class="card">Passe o aparelho para quem vai <b>dar as dicas</b>.</div><button onclick="jogar(false)">ESTOU PRONTO</button>`}
+ if(S.tela==='jogo'){const f=S.final;h=`<p class="mu">${f?'FINAL · ':''}${esc(S.nomes[f?S.venc:S.turno%2])}</p><div class="time" id="t">${S.resta}</div>
+ ${f?`<p>Senha ${S.acertos+1} de 10, valendo <b>R$ ${ESCADA[S.acertos]}</b></p>`:`<p>Acertos nesta vez: <b>${S.acertos}</b></p>`}
+ <div class="word" role="button" tabindex="0" onclick="S.oculta=!S.oculta;desenha()">${S.oculta?'👁 toque para ver':S.palavra.toUpperCase()}</div><p class="mu">Toque na senha para esconder ou mostrar</p>
+ <button class="ok" onclick="acertou()">✔ ACERTOU</button>
+ <div class="row"><button class="sec" onclick="pular()" ${f&&!S.pulos?'disabled':''}>PULAR${f?` (${S.pulos})`:''}</button><button class="no" onclick="invalida()">DICA INVÁLIDA</button></div>`;
+ tick=setInterval(relogio,1000)}
+ if(S.tela==='resumo')h=`<h1>Tempo!</h1><p>${S.acertos} acerto(s)</p>${placar()}<button onclick="seguir()">CONTINUAR</button>`;
+ if(S.tela==='placarFinal'){const [a,b]=S.pts;h=a===b?`<h1>Empate!</h1>${placar()}<button onclick="S.rodadas++;ir('vez')">RODADA DE DESEMPATE</button>`:`<h1>🏆 ${esc(S.nomes[S.venc])}</h1><p>vai para a grande final!</p>${placar()}<div class="card">10 senhas, 2 minutos, 3 pulos. Uma dica inválida gasta um pulo; sem pulos, encerra a final.</div><button onclick="jogar(true)">JOGAR A FINAL</button>`}
+ if(S.tela==='fim')h=`<h1>${S.acertos===10?'🎉 1 MILHÃO!':'Fim de jogo'}</h1><div class="card"><p>${esc(S.nomes[S.venc])} acertou ${S.acertos} de 10 e levou</p><div class="time">${S.acertos?'R$ '+ESCADA[S.acertos-1]:'R$ 0'}</div><p class="mu">(dinheiro de mentirinha)</p></div><button onclick="ir('inicio')">JOGAR DE NOVO</button>`;
+ app.innerHTML=h;
+}
+function comecar(){const v=i=>document.getElementById(i).value;S.nomes=[v('n0').trim()||'Dupla 1',v('n1').trim()||'Dupla 2'];S.rodadas=+v('rod');S.tempo=+v('tmp');S.pts=[0,0];S.turno=0;ir('vez')}
+function jogar(f){S.final=f;S.resta=f?120:S.tempo;S.acertos=0;S.pulos=3;S.oculta=false;S.palavra=sortear();som(660);ir('jogo')}
+function relogio(){S.resta--;const t=document.getElementById('t');if(t)t.textContent=S.resta;if(S.resta<=10&&S.resta>0)som(880,.06);if(S.resta<=0)acabar()}
+function acabar(){clearInterval(tick);som(180,.8);ir(S.final?'fim':'resumo')}
+function nova(){S.palavra=sortear();S.oculta=false;desenha()}
+function acertou(){som(990);S.acertos++;if(!S.final){S.pts[S.turno%2]+=10;nova()}else if(S.acertos===10)acabar();else nova()}
+function pular(){if(S.final)S.pulos--;nova()}
+function invalida(){som(200,.3);if(!S.final){S.pts[S.turno%2]-=5;nova()}else if(S.pulos){S.pulos--;nova()}else acabar()}
+function seguir(){S.turno++;if(S.turno<S.rodadas*2)return ir('vez');S.venc=S.pts[1]>S.pts[0]?1:0;ir('placarFinal')}
+const boot=d=>{if(d&&d.tela)S=d;desenha()};
+window.claude?.hot?.snapshot(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+</script>
+</body>
+</html>
